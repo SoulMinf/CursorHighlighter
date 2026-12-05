@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using Terraria;
 using Terraria.ModLoader;
@@ -11,28 +12,30 @@ namespace CursorHighlighter
 {
     public class CursorHighlighterSystem : ModSystem
     {
-        private const int PixelSize = 2;
+        private const int WhiteThreshold = 200; // Negative white color edge
+        private const int MenuKeyRefreshTicks = 60;
 
         private static float _leftFade;
         private static float _rightFade;
         private static long _lastTicks;
+
+        private static bool _leftClick; // Left button state on the previous frame
+        private static bool _rightClick; // Right button state on the previous frame
 
         public static ModKeybind ToggleHotkey;
         public static ModKeybind CycleModeHotkey;
 
         private static Texture2D _tex;
         private static int _texRadius = -1;
-        private static bool _texPixelated;
+        private static int _texBlock = -1;
         private static bool _texSmooth;
-
-        private static Color _leftColor;
-        private static Color _rightColor;
-        private static float _lastOpacity = -1f;
-        private static Color _lastLeftColor;
-        private static Color _lastRightColor;
 
         private static bool _toggleWasDown;
         private static bool _cycleWasDown;
+
+        private static Keys[] _toggleKeys = Array.Empty<Keys>();
+        private static Keys[] _cycleKeys = Array.Empty<Keys>();
+        private static int _menuKeyTimer;
 
         private static readonly BlendState InvertBlend = new BlendState
         {
@@ -61,6 +64,7 @@ namespace CursorHighlighter
                 return;
 
             Main.OnPostDraw -= OnPostDraw;
+            HighlightRings.Unload();
 
             var tex = _tex;
             _tex = null;
@@ -82,26 +86,21 @@ namespace CursorHighlighter
 
             if (Main.gameMenu)
             {
-                var kb = Keyboard.GetState();
-
-                bool toggleDown = false;
-                foreach (string key in ToggleHotkey.GetAssignedKeys())
+                if (--_menuKeyTimer <= 0)
                 {
-                    if (Enum.TryParse(key, true, out Keys k) && kb.IsKeyDown(k))
-                    {
-                        toggleDown = true;
-                        break;
-                    }
+                    _toggleKeys = ParseKeys(ToggleHotkey);
+                    _cycleKeys = ParseKeys(CycleModeHotkey);
+                    _menuKeyTimer = MenuKeyRefreshTicks;
                 }
 
+                bool toggleDown = false;
                 bool cycleDown = false;
-                foreach (string key in CycleModeHotkey.GetAssignedKeys())
+
+                if (_toggleKeys.Length > 0 || _cycleKeys.Length > 0)
                 {
-                    if (Enum.TryParse(key, true, out Keys k) && kb.IsKeyDown(k))
-                    {
-                        cycleDown = true;
-                        break;
-                    }
+                    KeyboardState kb = Keyboard.GetState();
+                    toggleDown = AnyDown(kb, _toggleKeys);
+                    cycleDown = AnyDown(kb, _cycleKeys);
                 }
 
                 if (toggleDown && !_toggleWasDown)
@@ -116,6 +115,7 @@ namespace CursorHighlighter
             {
                 _toggleWasDown = false;
                 _cycleWasDown = false;
+                _menuKeyTimer = 0;
             }
 
             if (togglePressed)
@@ -132,27 +132,53 @@ namespace CursorHighlighter
             }
         }
 
+        private static Keys[] ParseKeys(ModKeybind bind)
+        {
+            var result = new List<Keys>();
+
+            foreach (string key in bind.GetAssignedKeys())
+            {
+                if (Enum.TryParse(key, true, out Keys k))
+                    result.Add(k);
+            }
+
+            return result.ToArray();
+        }
+
+        private static bool AnyDown(KeyboardState kb, Keys[] keys)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (kb.IsKeyDown(keys[i]))
+                    return true;
+            }
+
+            return false;
+        }
+
         private static void ResetFade()
         {
             _leftFade = 0f;
             _rightFade = 0f;
             _lastTicks = 0;
+            _leftClick = false;
+            _rightClick = false;
+            HighlightRings.Clear();
         }
 
-        private static float StepFade(float value, bool pressed, float dt, bool fadeEnabled)
+        private static float StepFade(float value, bool pressed, float dt, bool fadeEnabled, float fadeDuration)
         {
-            var cfg = ModContent.GetInstance<CursorHighlighterConfig>();
-
             if (pressed)
                 return 1f;
             if (!fadeEnabled || value <= 0f)
                 return 0f;
-            return MathF.Max(0f, value - dt / cfg.FadeDuration);
+            return MathF.Max(0f, value - dt / fadeDuration);
         }
 
         private static void OnPostDraw(GameTime gameTime)
         {
-            if (Main.instance == null || !Main.instance.IsActive)
+            Main main = Main.instance;
+            if (main == null || !main.IsActive)
             {
                 ResetFade();
                 return;
@@ -169,14 +195,79 @@ namespace CursorHighlighter
             bool left = mouse.LeftButton == ButtonState.Pressed;
             bool right = mouse.RightButton == ButtonState.Pressed;
 
+            if (!left && !right && !cfg.IdleToggle && _leftFade <= 0f && _rightFade <= 0f && !HighlightRings.HasRings)
+            {
+                _leftClick = false;
+                _rightClick = false;
+                _lastTicks = 0;
+                return;
+            }
+
             long now = Stopwatch.GetTimestamp();
             float dt = _lastTicks == 0 ? 0f : MathF.Min((now - _lastTicks) / (float)Stopwatch.Frequency, 0.1f);
             _lastTicks = now;
 
-            _leftFade = StepFade(_leftFade, left, dt, cfg.FadeOut);
-            _rightFade = StepFade(_rightFade, right, dt, cfg.FadeOut);
+            if (cfg.Style == HighlightStyle.Ring)
+            {
+                DrawRingStyle(cfg, mouse, left, right, dt);
+                return;
+            }
 
-            if (_leftFade <= 0f && _rightFade <= 0f)
+            if (HighlightRings.HasRings)
+                HighlightRings.Clear();
+
+            _leftClick = left;
+            _rightClick = right;
+
+            float fadeDuration = cfg.FFadeDuration;
+            _leftFade = StepFade(_leftFade, left, dt, cfg.FadeOut, fadeDuration);
+            _rightFade = StepFade(_rightFade, right, dt, cfg.FadeOut, fadeDuration);
+
+            if (_leftFade <= 0f && _rightFade <= 0f && !cfg.IdleToggle)
+            {
+                _lastTicks = 0;
+                return;
+            }
+
+            var device = main.GraphicsDevice;
+            if (device == null)
+                return;
+
+            float leftI = _leftFade * _leftFade;
+            float rightI = _rightFade * _rightFade;
+
+            HighlightColorResult result = HighlightColorMixer.Mix(cfg, GetColorInput(cfg, leftI, rightI));
+            if (result.Intensity <= 0f)
+                return;
+
+            int block = GetBlock(cfg);
+            EnsureTexture(device, cfg.Radius, cfg.Smoothing, block);
+
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, GetBlend(cfg), SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
+            DrawCircleAtCursor(mouse, ToDrawColor(cfg, result.Color, result.Intensity), block);
+            Main.spriteBatch.End();
+        }
+
+        // Ring style: a ring per press + (optionally) a constant circle on top of the rings
+        private static void DrawRingStyle(CursorHighlighterConfig cfg, MouseState mouse, bool left, bool right, float dt)
+        {
+            _leftFade = 0f;
+            _rightFade = 0f;
+
+            bool leftJust = left && !_leftClick;
+            bool rightJust = right && !_rightClick;
+            _leftClick = left;
+            _rightClick = right;
+
+            HighlightRings.Update(dt);
+
+            if (leftJust || rightJust)
+            {
+                HighlightColorResult spawn = HighlightColorMixer.Mix(cfg, GetColorInput(cfg, leftJust ? 1f : 0f, rightJust ? 1f : 0f));
+                HighlightRings.Spawn(new Vector2(mouse.X, mouse.Y), spawn.Color);
+            }
+
+            if (!HighlightRings.HasRings && !cfg.IdleToggle)
             {
                 _lastTicks = 0;
                 return;
@@ -186,119 +277,109 @@ namespace CursorHighlighter
             if (device == null)
                 return;
 
-            bool pixelated = cfg.Pixelation;
-            int block = pixelated ? PixelSize : 1;
+            int block = GetBlock(cfg);
 
-            EnsureTexture(device, cfg.Radius, pixelated, cfg.Smoothing, block);
-            UpdateColors(cfg);
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, GetBlend(cfg), SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
 
-            Vector2 topLeft = new Vector2(
-                mouse.X - _tex.Width * block * 0.5f,
-                mouse.Y - _tex.Height * block * 0.5f);
+            HighlightRings.Draw(Main.spriteBatch, device, cfg, block);
 
-            float leftI = _leftFade * _leftFade;
-            float rightI = _rightFade * _rightFade;
-            float maxI = MathF.Max(leftI, rightI);
+            if (cfg.IdleToggle)
+            {
+                EnsureTexture(device, cfg.Radius, cfg.Smoothing, block);
+                DrawCircleAtCursor(mouse, ToDrawColor(cfg, cfg.IdleColor, 1f), block);
+            }
 
+            Main.spriteBatch.End();
+        }
+
+        private static int GetBlock(CursorHighlighterConfig cfg)
+        {
+            return cfg.Pixelation ? Math.Max(2, cfg.PixelationLevel) : 1;
+        }
+
+        private static BlendState GetBlend(CursorHighlighterConfig cfg)
+        {
+            return cfg.RenderMode == HighlightRenderMode.Normal ? BlendState.AlphaBlend : InvertBlend;
+        }
+
+        private static void DrawCircleAtCursor(MouseState mouse, Color color, int block)
+        {
+            float drawnSize = _tex.Width * block;
+            Vector2 topLeft = new Vector2(mouse.X - drawnSize * 0.5f, mouse.Y - drawnSize * 0.5f);
+            Main.spriteBatch.Draw(_tex, topLeft, null, color, 0f, Vector2.Zero, block, SpriteEffects.None, 0f);
+        }
+
+        internal static Color ToDrawColor(CursorHighlighterConfig cfg, Color color, float intensity)
+        {
             switch (cfg.RenderMode)
             {
                 case HighlightRenderMode.Invert:
-                    Main.spriteBatch.Begin(SpriteSortMode.Deferred, InvertBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
-                    Main.spriteBatch.Draw(_tex, topLeft, null, Color.White * maxI, 0f, Vector2.Zero, block, SpriteEffects.None, 0f);
-                    Main.spriteBatch.End();
-                    return;
+                    return Color.White * intensity;
 
                 case HighlightRenderMode.ColoredInvert:
-                    {
-                        float wl = leftI / (leftI + rightI + 0.0001f);
-                        Color baseColor = Color.Lerp(cfg.RightClickColor, cfg.LeftClickColor, wl);
-                        Color drawColor = Premultiply(baseColor, cfg.Transparency * maxI);
-
-                        Main.spriteBatch.Begin(SpriteSortMode.Deferred, InvertBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
-                        Main.spriteBatch.Draw(_tex, topLeft, null, drawColor, 0f, Vector2.Zero, block, SpriteEffects.None, 0f);
-                        Main.spriteBatch.End();
-                        break;
-                    }
+                    return Premultiply(color, GetInvertTransparency(cfg, color) * intensity);
 
                 default: // Normal
-                    {
-                        float wl = leftI / (leftI + rightI + 0.0001f);
-                        Color baseColor = Color.Lerp(cfg.RightClickColor, cfg.LeftClickColor, wl);
-                        Color drawColor = Premultiply(baseColor, cfg.Transparency) * maxI;
-
-                        Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
-                        Main.spriteBatch.Draw(_tex, topLeft, null, drawColor, 0f, Vector2.Zero, block, SpriteEffects.None, 0f);
-                        Main.spriteBatch.End();
-                        break;
-                    }
+                    return Premultiply(color, cfg.FTransparency) * intensity;
             }
         }
 
-        private static void UpdateColors(CursorHighlighterConfig cfg)
+        // Overcoming the Math barrier of negative on the average transparency value
+        internal static float GetInvertTransparency(CursorHighlighterConfig cfg, Color color)
         {
-            if (_lastOpacity == cfg.Transparency &&
-                _lastLeftColor == cfg.LeftClickColor &&
-                _lastRightColor == cfg.RightClickColor)
-                return;
+            int level = cfg.Transparency;
 
-            _lastOpacity = cfg.Transparency;
-            _lastLeftColor = cfg.LeftClickColor;
-            _lastRightColor = cfg.RightClickColor;
+            if (level == 5 && IsNearWhite(color))
+                level--;
 
-            _leftColor = Premultiply(cfg.LeftClickColor, cfg.Transparency);
-            _rightColor = Premultiply(cfg.RightClickColor, cfg.Transparency);
+            return level / 10f;
         }
 
-        private static Color Premultiply(Color c, float intensity)
+        private static bool IsNearWhite(Color c)
+        {
+            return c.R >= WhiteThreshold && c.G >= WhiteThreshold && c.B >= WhiteThreshold;
+        }
+
+        private static HighlightColorInput GetColorInput(CursorHighlighterConfig cfg, float leftI, float rightI)
+        {
+            bool ctrl = false;
+            bool shift = false;
+
+            if ((leftI > 0f || rightI > 0f) && (cfg.CtrlToggle || cfg.ShiftToggle))
+            {
+                KeyboardState kb = Keyboard.GetState();
+                ctrl = kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl);
+                shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
+            }
+
+            return new HighlightColorInput(leftI, rightI, ctrl, shift);
+        }
+
+        internal static Color Premultiply(Color c, float intensity)
         {
             float a = MathHelper.Clamp(c.A / 255f * intensity, 0f, 1f);
             return new Color(c.R / 255f * a, c.G / 255f * a, c.B / 255f * a, a);
         }
 
-        private static void EnsureTexture(GraphicsDevice device, int radius, bool pixelated, bool smooth, int block)
+        private static void EnsureTexture(GraphicsDevice device, int radius, bool smooth, int block)
         {
-            if (_tex != null && !_tex.IsDisposed && _texRadius == radius && _texPixelated == pixelated && _texSmooth == smooth)
+            if (_tex != null && !_tex.IsDisposed && _texRadius == radius && _texSmooth == smooth && _texBlock == block)
                 return;
 
             _tex?.Dispose();
 
             int size = (int)Math.Ceiling(radius * 2f / block);
+
             if ((size & 1) != 0)
                 size++;
 
-            _tex = BuildCircle(device, size, smooth);
+            size = Math.Max(2, size);
+
+            _tex = HighlightTextures.BuildCircle(device, size, smooth);
+
             _texRadius = radius;
-            _texPixelated = pixelated;
             _texSmooth = smooth;
-        }
-
-        private static Texture2D BuildCircle(GraphicsDevice device, int size, bool smooth)
-        {
-            var tex = new Texture2D(device, size, size);
-            var data = new Color[size * size];
-
-            float half = size * 0.5f;
-            float halfSq = half * half;
-
-            for (int y = 0; y < size; y++)
-            {
-                float dy = y + 0.5f - half;
-                float dySq = dy * dy;
-                int row = y * size;
-
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = x + 0.5f - half;
-                    float distSq = dx * dx + dySq;
-
-                    float alpha = smooth ? MathHelper.Clamp(half - MathF.Sqrt(distSq), 0f, 1f) : (distSq <= halfSq ? 1f : 0f);
-
-                    data[row + x] = new Color(alpha, alpha, alpha, alpha);
-                }
-            }
-
-            tex.SetData(data);
-            return tex;
+            _texBlock = block;
         }
     }
 }

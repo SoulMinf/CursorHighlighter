@@ -9,6 +9,19 @@ Configs: {
 		Toggle.Tooltip: ""
 		RenderMode.Tooltip: ""
 		FadeDuration.Tooltip: ""
+		PixelationLevel.Tooltip: ""
+
+		FloatFadeDuration: {
+			Tooltip: ""
+			Label: Float Fade Duration
+		}
+
+		ShiftColor.Tooltip: ""
+		CtrlColor.Tooltip: ""
+		IdleColor.Tooltip: ""
+		Style.Tooltip: ""
+		CtrlToggle.Tooltip: ""
+		ShiftToggle.Tooltip: ""
 	}
 
 	CircleRenderMode: {
@@ -24,16 +37,39 @@ Configs: {
 		Invert.Tooltip: ""
 		ColoredInvert.Tooltip: ""
 	}
+
+	HighlightStyle: {
+		Tooltip: ""
+		Circle.Tooltip: ""
+		Ring.Tooltip: ""
+	}
 }
 
 Headers: {
 	General: General
 	Color: Color
+	Additional: Additional
 }
 
 Color: {
 	LMBColor: LMB highlight color
 	RMBColor: RMB highlight color
+
+	Shift: {
+		Label: Shift highlight
+		ShiftColor: Shift highlight color
+	}
+
+	Ctrl: {
+		Label: Ctrl highlight
+		CtrlColor: Ctrl highlight color
+	}
+
+	Idle: {
+		Color: Temporary highlight color
+		Tooltip: The highlight circle will always be displayed
+		Label: Temporary highlight
+	}
 }
 
 General: {
@@ -42,6 +78,7 @@ General: {
 	Pixelation: {
 		Label: Pixelation
 		Tooltip: Makes your highlights pixelated to match the game's style
+		Level: Pixelation level (2 - 6)
 	}
 
 	Smoothing: {
@@ -50,14 +87,16 @@ General: {
 	}
 
 	Radius: Highlight radius (10 - 60)
-	Transparency: Highlight transparency (0.1 - 1)
+	Transparency: Highlight transparency (1 - 10)
 	RenderMode: Render mode
 
 	FadeOut: {
 		Label: Fade out
 		Tooltip: When you release mouse buttons, highlights fade out smoothly
-		FadeDuration: Fade duration (0.1 - 1)
+		FadeDuration: Fade duration (1 - 10)
 	}
+
+	Style: Highlight style
 }
 
 Switch: {
@@ -65,6 +104,11 @@ Switch: {
 		Normal: Normal
 		Invert: Invert
 		ColoredInvert: Colored Invert
+	}
+
+	Style: {
+		Circle: Circle
+		Ring: Wave ring
 	}
 }
 

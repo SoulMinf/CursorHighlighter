@@ -9,6 +9,19 @@ Configs: {
 		Toggle.Tooltip: ""
 		RenderMode.Tooltip: ""
 		FadeDuration.Tooltip: ""
+		// PixelationLevel.Tooltip: ""
+
+		FloatFadeDuration: {
+			// Tooltip: ""
+			// Label: Float Fade Duration
+		}
+
+		// ShiftColor.Tooltip: ""
+		// CtrlColor.Tooltip: ""
+		// IdleColor.Tooltip: ""
+		// Style.Tooltip: ""
+		// CtrlToggle.Tooltip: ""
+		// ShiftToggle.Tooltip: ""
 	}
 
 	CircleRenderMode: {
@@ -24,16 +37,39 @@ Configs: {
 		Invert.Tooltip: ""
 		ColoredInvert.Tooltip: ""
 	}
+
+	HighlightStyle: {
+		// Tooltip: ""
+		// Circle.Tooltip: ""
+		// Ring.Tooltip: ""
+	}
 }
 
 Headers: {
 	General: Gerais
 	Color: Cores
+	// Additional: Additional
 }
 
 Color: {
 	LMBColor: Cor do destaque do botão esquerdo
 	RMBColor: Cor do destaque do botão direito
+
+	Shift: {
+		// Label: Shift highlight
+		// ShiftColor: Shift highlight color
+	}
+
+	Ctrl: {
+		// Label: Ctrl highlight
+		// CtrlColor: Ctrl highlight color
+	}
+
+	Idle: {
+		// Color: Temporary highlight color
+		// Tooltip: The highlight circle will always be displayed
+		// Label: Temporary highlight
+	}
 }
 
 General: {
@@ -42,6 +78,7 @@ General: {
 	Pixelation: {
 		Label: Pixelização
 		Tooltip: Deixa os seus destaques pixelados para combinar com o estilo do jogo
+		// Level: Pixelation level (2 - 6)
 	}
 
 	Smoothing: {
@@ -50,14 +87,16 @@ General: {
 	}
 
 	Radius: Raio do destaque (10 - 60)
-	Transparency: Transparência do destaque (0.1 - 1)
+	Transparency: Transparência do destaque (1 - 10)
 	RenderMode: Modo de renderização
 
 	FadeOut: {
 		Label: Desvanecimento
 		Tooltip: Quando você solta os botões do mouse, os destaques desaparecem suavemente
-		FadeDuration: Duração do desvanecimento (0.1 - 1)
+		FadeDuration: Duração do desvanecimento (1 - 10)
 	}
+
+	// Style: Highlight style
 }
 
 Switch: {
@@ -65,6 +104,11 @@ Switch: {
 		Normal: Normal
 		Invert: Invertido
 		ColoredInvert: Coloração invertida
+	}
+
+	Style: {
+		// Circle: Circle
+		// Ring: Wave ring
 	}
 }
 

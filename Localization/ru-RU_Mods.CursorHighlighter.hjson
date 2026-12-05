@@ -9,6 +9,19 @@ Configs: {
 		// Toggle.Tooltip: ""
 		// RenderMode.Tooltip: ""
 		// FadeDuration.Tooltip: ""
+		// PixelationLevel.Tooltip: ""
+
+		FloatFadeDuration: {
+			// Tooltip: ""
+			// Label: Float Fade Duration
+		}
+
+		// ShiftColor.Tooltip: ""
+		// CtrlColor.Tooltip: ""
+		// IdleColor.Tooltip: ""
+		// Style.Tooltip: ""
+		// CtrlToggle.Tooltip: ""
+		// ShiftToggle.Tooltip: ""
 	}
 
 	CircleRenderMode: {
@@ -24,16 +37,39 @@ Configs: {
 		// Invert.Tooltip: ""
 		// ColoredInvert.Tooltip: ""
 	}
+
+	HighlightStyle: {
+		// Tooltip: ""
+		// Circle.Tooltip: ""
+		// Ring.Tooltip: ""
+	}
 }
 
 Headers: {
 	General: Общее
 	Color: Цвет
+	Additional: Дополнительно
 }
 
 Color: {
 	LMBColor: Цвет подсветки на ЛКМ
 	RMBColor: Цвет подсветки на ПКМ
+
+	Shift: {
+		Label: Подсветка клавиши Shift
+		ShiftColor: Цвет подсветки Shift
+	}
+
+	Ctrl: {
+		Label: Подсветка клавиши Ctrl
+		CtrlColor: Цвет подсветки Ctrl
+	}
+
+	Idle: {
+		Color: Цвет постоянной подсветки
+		Tooltip: Круг подсветки будет отображаться всегда
+		Label: Постоянная подсветка
+	}
 }
 
 General: {
@@ -42,6 +78,7 @@ General: {
 	Pixelation: {
 		Label: Пикселизация
 		Tooltip: Делает вашу подсветку пиксельной под стиль игры
+		Level: Уровень пикселизации (2 - 6)
 	}
 
 	Smoothing: {
@@ -50,14 +87,16 @@ General: {
 	}
 
 	Radius: Радиус подсветки (10 - 60)
-	Transparency: Прозрачность подсветки (0.1 - 1)
+	Transparency: Прозрачность подсветки (1 - 10)
 	RenderMode: Режим отображения
 
 	FadeOut: {
 		Label: Плавное исчезновение
 		Tooltip: Когда вы отпускаете клавиши мыши, подсветка плавно исчезают
-		FadeDuration: Длительность затухания (0.1 - 1)
+		FadeDuration: Длительность затухания (1 - 10)
 	}
+
+	Style: Стиль подсветки
 }
 
 Switch: {
@@ -65,6 +104,11 @@ Switch: {
 		Normal: Обычный
 		Invert: Негатив
 		ColoredInvert: Цветной негатив
+	}
+
+	Style: {
+		Circle: Круг
+		Ring: Кольцо волны
 	}
 }
 
