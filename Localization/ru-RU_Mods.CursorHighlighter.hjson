@@ -10,12 +10,6 @@ Configs: {
 		// RenderMode.Tooltip: ""
 		// FadeDuration.Tooltip: ""
 		// PixelationLevel.Tooltip: ""
-
-		FloatFadeDuration: {
-			// Tooltip: ""
-			// Label: Float Fade Duration
-		}
-
 		// ShiftColor.Tooltip: ""
 		// CtrlColor.Tooltip: ""
 		// IdleColor.Tooltip: ""

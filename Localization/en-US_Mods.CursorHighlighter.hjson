@@ -10,12 +10,6 @@ Configs: {
 		RenderMode.Tooltip: ""
 		FadeDuration.Tooltip: ""
 		PixelationLevel.Tooltip: ""
-
-		FloatFadeDuration: {
-			Tooltip: ""
-			Label: Float Fade Duration
-		}
-
 		ShiftColor.Tooltip: ""
 		CtrlColor.Tooltip: ""
 		IdleColor.Tooltip: ""
@@ -56,13 +50,13 @@ Color: {
 	RMBColor: RMB highlight color
 
 	Shift: {
-		Label: Shift highlight
-		ShiftColor: Shift highlight color
+		Label: SHIFT highlight
+		ShiftColor: SHIFT highlight color
 	}
 
 	Ctrl: {
-		Label: Ctrl highlight
-		CtrlColor: Ctrl highlight color
+		Label: CTRL highlight
+		CtrlColor: CTRL highlight color
 	}
 
 	Idle: {

@@ -10,12 +10,6 @@ Configs: {
 		RenderMode.Tooltip: ""
 		FadeDuration.Tooltip: ""
 		// PixelationLevel.Tooltip: ""
-
-		FloatFadeDuration: {
-			// Tooltip: ""
-			// Label: Float Fade Duration
-		}
-
 		// ShiftColor.Tooltip: ""
 		// CtrlColor.Tooltip: ""
 		// IdleColor.Tooltip: ""
@@ -48,7 +42,7 @@ Configs: {
 Headers: {
 	General: Gerais
 	Color: Cores
-	// Additional: Additional
+	Additional: Adicional
 }
 
 Color: {
@@ -56,19 +50,19 @@ Color: {
 	RMBColor: Cor do destaque do botão direito
 
 	Shift: {
-		// Label: Shift highlight
-		// ShiftColor: Shift highlight color
+		Label: Destaque ao pressionar "SHIFT"
+		ShiftColor: Cor do destaque ao pressionar SHIFT
 	}
 
 	Ctrl: {
-		// Label: Ctrl highlight
-		// CtrlColor: Ctrl highlight color
+		Label: Destaque ao pressionar "CTRL"
+		CtrlColor: Cor do destaque ao pressionar CTRL
 	}
 
 	Idle: {
-		// Color: Temporary highlight color
-		// Tooltip: The highlight circle will always be displayed
-		// Label: Temporary highlight
+		Color: Cor do destaque temporário
+		Tooltip: O círculo de destaque será exibido sempre
+		Label: Destaque temporário
 	}
 }
 
@@ -78,7 +72,7 @@ General: {
 	Pixelation: {
 		Label: Pixelização
 		Tooltip: Deixa os seus destaques pixelados para combinar com o estilo do jogo
-		// Level: Pixelation level (2 - 6)
+		Level: Nível de pixelização (2 - 6)
 	}
 
 	Smoothing: {
@@ -96,7 +90,7 @@ General: {
 		FadeDuration: Duração do desvanecimento (1 - 10)
 	}
 
-	// Style: Highlight style
+	Style: Estilo do destaque
 }
 
 Switch: {
@@ -107,8 +101,8 @@ Switch: {
 	}
 
 	Style: {
-		// Circle: Circle
-		// Ring: Wave ring
+		Circle: Círculo
+		Ring: Anel ondulado
 	}
 }
 
